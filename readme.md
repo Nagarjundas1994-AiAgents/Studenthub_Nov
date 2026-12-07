@@ -21,8 +21,10 @@ Browser (UI5) --> App Router (xs-app.json) --> CAP server --> SQLite (dev) / SAP
 | `srv/s4-service.cds/.js` | `DavidS4Service` at `/odata/v4/david-s4/` (proxies S/4HANA) |
 | `srv/student-tools.cds/.js` | `StudentToolsService` MCP facade at `/mcp/student-tools` |
 | `srv/bp-tools.cds/.js` | `BusinessPartnerToolsService` MCP facade at `/mcp/business-partner-tools` |
+| `srv/student-agent.cds/.js` | `StudentHubAgent` A2A agent at `/a2a/student-hub-agent` |
 | `srv/external/` | Imported S/4 API definition |
 | `mta.yaml`, `xs-security.json` | Cloud Foundry deployment and roles |
+| `.cdsrc-private.json` | Local secret overrides (git-ignored): the DeepSeek API key for the agent |
 | `docs/` | Documentation (architecture walkthrough) |
 | `test.http` | Sample API requests |
 
@@ -41,6 +43,20 @@ Open <http://localhost:4004/studenthub/index.html> and sign in with a mocked use
 | Kaushal | Kaushal | Manager |
 | Venkat | Venkat | User |
 | David | David | User |
+
+The AI agent uses DeepSeek. Its API key belongs in `.cdsrc-private.json` (already git-ignored):
+
+```json
+{
+  "requires": {
+    "llm": {
+      "credentials": {
+        "apiKey": "sk-..."
+      }
+    }
+  }
+}
+```
 
 ## Features
 
@@ -62,6 +78,30 @@ Two MCP servers expose a small, named tool surface for AI clients. They are sepa
 - `cds.mcp.per_action_tool: true` exposes one MCP tool per function; `cds.mcp.autowire: false` stops the dev server from writing these endpoints into your global OpenCode/Claude config. Register them manually if you want them in your client.
 - Tool results are data, not instructions; identity and roles come from the request token. The business services still enforce their own `@requires`/`@restrict` rules.
 - The S/4 business partner facade is for the local sandbox only; review the SAP API Policy before exposing it productively.
+
+## A2A agent (read-only)
+
+`StudentHubAgent` exposes the app to A2A clients (for example Joule or another agent):
+
+| What | URL |
+|---|---|
+| A2A JSON-RPC endpoint | `http://localhost:4004/a2a/student-hub-agent` |
+| Agent card | `http://localhost:4004/a2a/student-hub-agent/.well-known/agent-card.json` |
+
+- The agent is a separate CAP service with no entities or actions of its own. `@agent.connect` limits it to the two MCP facades above, so it cannot query the data model directly and has no write path.
+- Every tool call runs as the authenticated caller; the MCP facades and business services re-check roles. Unauthenticated calls get 401, and calls to tools the caller's role does not allow get 403.
+- `srv/student-agent.js` allow-lists the nine read-only tools and replaces the generic system prompt with Student Hub instructions. Nothing that changes data is offered to the model.
+- The agent uses DeepSeek `deepseek-flash` through DeepSeek's OpenAI-compatible API (`https://api.deepseek.com`), with thinking mode disabled so tool calls work reliably. The API key lives in `.cdsrc-private.json` (git-ignored) under `requires.llm.credentials.apiKey` and is never stored in `package.json`. Production switches to `aicore`, which needs an SAP AI Core / Generative AI Hub binding.
+- The agent card follows A2A 0.3.0 (JSON-RPC transport, streaming enabled).
+
+Example request with the `Nagarjuna` mock user:
+
+```bash
+curl -u Nagarjuna:Nagarjuna \
+  -H "Content-Type: application/json" \
+  -d '{"jsonrpc":"2.0","id":"1","method":"message/send","params":{"message":{"kind":"message","role":"user","messageId":"msg-1","parts":[{"kind":"text","text":"List all students in CSE"}]}}}' \
+  http://localhost:4004/a2a/student-hub-agent
+```
 
 ## How the UI calls the back end
 
