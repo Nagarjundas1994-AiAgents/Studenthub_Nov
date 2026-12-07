@@ -112,7 +112,7 @@ export default class DavidS4Service extends cds.ApplicationService {
             // (S/4 matching is case-sensitive). limit(20) keeps the result small.
             return s4.run(
                 SELECT.from(S4_BUSINESS_PARTNERS)
-                    .where({ BusinessPartnerFullName: { like: `%${name}%` } })
+                    .where([{ func: 'contains', args: [{ ref: ['BusinessPartnerFullName'] }, { val: name }] }])
                     .limit(20)
             );
         });
