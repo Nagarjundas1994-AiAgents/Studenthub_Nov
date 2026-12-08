@@ -138,8 +138,7 @@ cf deploy mta_archives/Studenthub_Nov_1.0.0.mtar
 
 - The S/4 sandbox API key is stored in `package.json`. Move it to an environment variable or a git-ignored file and rotate it.
 - `Student.Name` is limited to 20 characters.
-- `Manager` has no grant on the `Students` entity in `@restrict`, so graduating as a Manager should be tested.
-- The UI shows all buttons to every role. The server enforces permissions.
+- The UI shows all buttons to every role. The server enforces permissions; create and update are Admin-only.
 
 ## Learn more
 

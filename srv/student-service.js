@@ -72,7 +72,9 @@ export default class StudentService extends cds.ApplicationService {
             }
 
             // Step 4: Update status to graduated
-            await this.run(UPDATE(Students) .set({ status: 'Graduated' }).where({ ID }) );
+            // Use a direct query so the action's own authorization decides access.
+            // A nested service request would re-check UPDATE on Students and deny Manager.
+            await UPDATE(Students).set({ status: 'Graduated' }).where({ ID });
 
             // Step 5: Fetch updated student
             const updatedStudent = await SELECT.one.from(Students).where({ ID });
