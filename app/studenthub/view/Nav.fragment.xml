@@ -7,4 +7,5 @@
   <Button text="{i18n>navEnrollments}" tooltip="{i18n>navEnrollments}" icon="sap-icon://study-leave" type="Transparent" class="hubNavBtn" app:route="enrollments" press=".onNav" />
   <Button text="{i18n>navPartners}" tooltip="{i18n>navPartners}" icon="sap-icon://customer" type="Transparent" class="hubNavBtn" app:route="businessPartners" press=".onNav" />
   <Button text="{i18n>navWeather}" tooltip="{i18n>navWeather}" icon="sap-icon://weather" type="Transparent" class="hubNavBtn" app:route="weather" press=".onNav" />
+  <Button text="{i18n>navBackend}" tooltip="{i18n>backendUrlTooltip}" icon="sap-icon://chain-link" type="Transparent" class="hubNavBtn hubBackendBtn" press=".onOpenBackend" />
 </core:FragmentDefinition>

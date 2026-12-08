@@ -660,3 +660,70 @@ Content-Type: application/json
 Accept: application/json
 
 {}
+
+
+### =====================================================
+### A2A AGENT (StudentHubAgent)
+### =====================================================
+
+@agent = {{baseUrl}}/a2a/student-hub-agent
+@basicAuth = Basic TmFnYXJqdW5hOk5hZ2FyanVuYQ==
+
+### 55. GET THE AGENT CARD
+GET {{agent}}/.well-known/agent-card.json
+Authorization: {{basicAuth}}
+Accept: application/json
+
+
+### 56. SEND A MESSAGE TO THE AGENT
+### Requires the DeepSeek API key in .cdsrc-private.json.
+POST {{agent}}
+Authorization: {{basicAuth}}
+Content-Type: application/json
+Accept: application/json
+
+{
+    "jsonrpc": "2.0",
+    "id": "1",
+    "method": "message/send",
+    "params": {
+        "message": {
+            "kind": "message",
+            "role": "user",
+            "messageId": "msg-1",
+            "parts": [
+                { "kind": "text", "text": "List all students in CSE" }
+            ]
+        }
+    }
+}
+
+
+### =====================================================
+### WEATHER SERVICE
+### =====================================================
+
+@weather = {{baseUrl}}/odata/v4/weather
+
+### 57. GET WEATHER FOR A CITY
+POST {{weather}}/getWeather
+Content-Type: application/json
+Accept: application/json
+
+{
+    "City": "Delhi"
+}
+
+
+### 58. GET WEATHER WITHOUT A CITY
+### Expected: 400 Bad Request
+POST {{weather}}/getWeather
+Content-Type: application/json
+Accept: application/json
+
+{}
+
+
+### 59. READ WEATHER ENTITY WITH A CITY KEY
+GET {{weather}}/WeatherEntry('Delhi')
+Accept: application/json

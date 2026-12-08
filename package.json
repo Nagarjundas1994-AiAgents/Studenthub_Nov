@@ -3,8 +3,9 @@
   "version": "1.0.0",
   "type": "module",
   "dependencies": {
+    "@cap-js/agents": "^0.9.11",
     "@cap-js/hana": "^3",
-    "@cap-js/openapi": "^1.7.1",
+    "@cap-js/mcp": "^1.5.0",
     "@sap-cloud-sdk/connectivity": "^4",
     "@sap-cloud-sdk/http-client": "^4",
     "@sap-cloud-sdk/resilience": "^4",
@@ -67,8 +68,35 @@
           }
         }
       },
+      "llm": {
+        "kind": "openai",
+        "model": "deepseek-flash",
+        "useResponsesApi": false,
+        "modelKwargs": {
+          "thinking": {
+            "type": "disabled"
+          }
+        },
+        "credentials": {
+          "baseURL": "https://api.deepseek.com"
+        },
+        "[production]": {
+          "kind": "aicore"
+        }
+      },
       "[production]": {
         "auth": "xsuaa"
+      }
+    },
+    "mcp": {
+      "per_action_tool": true,
+      "autowire": false
+    },
+    "log": {
+      "[production]": {
+        "levels": {
+          "mcp": "warn"
+        }
       }
     }
   }

@@ -36,9 +36,6 @@ export default class StudentService extends cds.ApplicationService {
             // Step 2: Get Department from request body
             const { Department } = req.data;
 
-            console.log("Student ID:", ID);
-            console.log("New Department:", Department);
-
             // Step 3: Find student
             const student = await SELECT.one.from(Students).where({ ID });
 

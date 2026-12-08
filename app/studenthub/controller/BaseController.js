@@ -23,6 +23,15 @@ sap.ui.define([
       this.getRouter().navTo(sRoute);
     },
 
+    /** Opens the local backend (CAP service index) in a new tab. */
+    onOpenBackend: function () {
+      var oModel = this.getOwnerComponent().getModel("app");
+      var sUrl = oModel && oModel.getProperty("/backendUrl");
+      if (sUrl) {
+        window.open(sUrl, "_blank", "noopener");
+      }
+    },
+
     /** Highlights the nav button of the current page. */
     markNav: function (sPageId, sRoute) {
       this.byId(sPageId).getHeaderContent().forEach(function (oControl) {

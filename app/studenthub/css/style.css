@@ -229,6 +229,16 @@ body.sapUiBody {
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45);
 }
 
+/* Backend URL chip: visible on every page, opens the CAP service index */
+.studentHubShell .sapMIBar-CTX .sapMBtn.hubBackendBtn .sapMBtnInner {
+  background: rgba(255, 255, 255, 0.14) !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.4);
+}
+
+.studentHubShell .sapMIBar-CTX .sapMBtn:not(.sapMBtnEmphasized).hubBackendBtn:hover .sapMBtnInner {
+  background: rgba(255, 255, 255, 0.26) !important;
+}
+
 /* ---------- KPI tiles ---------- */
 .hubKpis {
   margin: 1.25rem 1.5rem 0;
