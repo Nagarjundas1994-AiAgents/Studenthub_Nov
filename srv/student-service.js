@@ -2,9 +2,16 @@ import cds from '@sap/cds';
 
 const { Students, Enrollments, Courses } = cds.entities('StudentService');
 const { SELECT, INSERT, UPDATE, DELETE } = cds.ql;
+const LOG = cds.log('student-external');
 
 export default class StudentService extends cds.ApplicationService {
     async init() {
+
+        // External agent (external-agent/server.js): separate process, plain HTTP.
+        // Env vars win over cds.requires.ExternalAgent in package.json.
+        // The caller's token is NOT forwarded; only the user ID, for traceability.
+        const externalAgentUrl = (process.env.EXTERNAL_AGENT_URL || cds.env.requires?.ExternalAgent?.credentials?.url || 'http://localhost:5001').replace(/\/$/, '');
+        const externalAgentSecret = process.env.EXTERNAL_AGENT_SECRET || cds.env.requires?.ExternalAgent?.credentials?.secret || '';
 
         this.on('deleteStudent', 'Students', async(req)=>
         {
@@ -35,9 +42,6 @@ export default class StudentService extends cds.ApplicationService {
 
             // Step 2: Get Department from request body
             const { Department } = req.data;
-
-            console.log("Student ID:", ID);
-            console.log("New Department:", Department);
 
             // Step 3: Find student
             const student = await SELECT.one.from(Students).where({ ID });
@@ -75,7 +79,9 @@ export default class StudentService extends cds.ApplicationService {
             }
 
             // Step 4: Update status to graduated
-            await this.run(UPDATE(Students) .set({ status: 'Graduated' }).where({ ID }) );
+            // Use a direct query so the action's own authorization decides access.
+            // A nested service request would re-check UPDATE on Students and deny Manager.
+            await UPDATE(Students).set({ status: 'Graduated' }).where({ ID });
 
             // Step 5: Fetch updated student
             const updatedStudent = await SELECT.one.from(Students).where({ ID });
@@ -396,6 +402,93 @@ export default class StudentService extends cds.ApplicationService {
 
             // Step 2: Return the number of students
             return students.length;
+        });
+
+
+        // Shared client for the external agent (single place for URL, secret,
+        // timeout and error mapping — both actions below use it).
+        // Transport failures are logged with detail server-side and answered
+        // with a generic message; internal URLs/hosts are never echoed back.
+        const COURSE_TASKS = new Set(['summarize', 'lesson-plan', 'mock-questions', 'explain-simply']);
+        const DEFAULT_COURSE_TASK = 'summarize';
+        const MAX_QUESTION_LENGTH = 10_000;
+        const MAX_MATERIAL_LENGTH = 100_000;
+
+        async function callExternalAgent(req, path, payload) {
+            let res;
+            try {
+                res = await fetch(`${externalAgentUrl}${path}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        ...(externalAgentSecret && { 'x-agent-secret': externalAgentSecret })
+                    },
+                    body: JSON.stringify(payload),
+                    signal: AbortSignal.timeout(60_000)
+                });
+            } catch (e) {
+                LOG.error(`external agent ${path} call failed:`, e);
+                const timedOut = e.name === 'TimeoutError' || e.name === 'AbortError';
+                return req.reject(502, timedOut ? 'External agent timed out' : 'External agent request failed');
+            }
+
+            const data = await res.json().catch(() => ({}));
+            if (res.status === 400) {
+                return req.reject(400, typeof data.error === 'string' ? data.error : 'Invalid external agent request');
+            }
+            if (!res.ok || typeof data.answer !== 'string' || !data.answer) {
+                return req.reject(502, `External agent returned HTTP ${res.status}`);
+            }
+            return data.answer;
+        }
+
+        //unbound action: ask the external agent and return its answer
+
+        this.on('askExternalAgent', async (req) => {
+
+            // Step 1: Get question from request body
+            const { question } = req.data;
+
+            // Step 2: Validate input (type, emptiness, length cap)
+            if (typeof question !== 'string' || !question.trim()) {
+                return req.reject(400, 'Missing required field: question');
+            }
+            if (question.length > MAX_QUESTION_LENGTH) {
+                return req.reject(413, `question is too long (max ${MAX_QUESTION_LENGTH} characters)`);
+            }
+
+            // Step 3: Call the external agent service
+            return callExternalAgent(req, '/ask', { question, user: req.user?.id });
+        });
+
+
+        //unbound action: ask the course material helper (teachers: Manager/Admin, see CDS).
+        // Same shared client, but forwards to POST /course-helper with task + material.
+
+        this.on('askCourseHelper', async (req) => {
+
+            // Step 1: Get task and material from request body
+            const { task, material, courseTitle, level } = req.data;
+
+            // Step 2: Validate input (material required, task must be a known task)
+            if (typeof material !== 'string' || !material.trim()) {
+                return req.reject(400, 'Missing required field: material');
+            }
+            if (material.length > MAX_MATERIAL_LENGTH) {
+                return req.reject(413, `material is too long (max ${MAX_MATERIAL_LENGTH} characters)`);
+            }
+            const effectiveTask = task || DEFAULT_COURSE_TASK;
+            if (typeof effectiveTask !== 'string' || !COURSE_TASKS.has(effectiveTask)) {
+                return req.reject(400, `Invalid task: ${effectiveTask}. Valid tasks: ${[...COURSE_TASKS].join(', ')}`);
+            }
+            for (const [field, value] of [['courseTitle', courseTitle], ['level', level]]) {
+                if (value != null && typeof value !== 'string') {
+                    return req.reject(400, `Invalid field: ${field} must be a string`);
+                }
+            }
+
+            // Step 3: Call the course helper endpoint of the external agent
+            return callExternalAgent(req, '/course-helper', { task: effectiveTask, material, courseTitle, level, user: req.user?.id });
         });
 
 

@@ -5,8 +5,11 @@ service StudentService {
 
   @restrict:[
     {
-      grant: ['READ', 'getAverageCredits'],
-      to: ['User']
+      grant: ['READ', 'getAverageCredits', 'getEnrolledCourses'],
+      to: ['User', 'Manager']
+    },{
+      grant: ['graduateStudent'],
+      to: ['Manager']
     },{
 
       grant: '*',
@@ -48,7 +51,7 @@ service StudentService {
 @restrict:[
   {
     grant: ['READ', 'UPDATE'],
-    to: ['User']
+    to: ['User', 'Manager']
   },{
 
     grant: '*',
@@ -62,7 +65,7 @@ service StudentService {
 @restrict:[
   {
     grant: 'READ',
-    to: ['User']
+    to: ['User', 'Manager']
   },{
 
     grant: '*',
@@ -72,6 +75,7 @@ service StudentService {
   entity Courses     as projection on DB.Course;
 
 //unbound actions to create and update a student
+  @requires: ['Admin']
   action updateStudent(name: String,
                        email: String,
                        department: String,
@@ -79,6 +83,7 @@ service StudentService {
                        ID: String,
                        bpNumber: String) returns Students;
 
+  @requires: ['Admin']
   action createStudent(name: String,
                        email: String,
                        department: String,
@@ -91,5 +96,16 @@ service StudentService {
 
   function getStudentCount() returns Integer;
 
+//unbound action: ask the external agent service (external-agent/, separate process).
+// CAP authenticates the caller (service-level @requires above), then forwards the
+// question over HTTP and returns the agent's answer text.
+  action askExternalAgent(question: String) returns String;
+
+//unbound action: course material helper for teachers (external-agent/, separate process).
+// CAP forwards task + pasted material to POST /course-helper and returns its answer text.
+// Tasks: summarize (default), lesson-plan, mock-questions, explain-simply.
+// Teacher action: Manager/Admin only (not plain User) — it drives LLM cost.
+  @requires: ['Manager', 'Admin']
+  action askCourseHelper(task: String, material: String, courseTitle: String, level: String) returns String;
 
 }

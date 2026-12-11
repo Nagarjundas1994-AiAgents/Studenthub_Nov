@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>External Agent</title>
+<style>
+  :root{--bg:#0d1117;--panel:#161b22;--line:#30363d;--text:#e6edf3;--muted:#9da7b3;--accent:#58a6ff;--good:#3fb950;--bad:#f85149}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
+  main{max-width:760px;margin:0 auto;padding:1.2rem 1rem 3rem}
+  h1{font-size:1.35rem;margin:0.2rem 0}
+  h2{font-size:1.05rem;margin:0 0 0.6rem}
+  .sub{color:var(--muted);font-size:0.88rem;margin:0 0 1rem}
+  .card{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:1rem;margin:1rem 0}
+  label{display:block;font-size:0.85rem;color:var(--muted);margin:0.55rem 0 0.25rem}
+  input,textarea,select{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:0.5rem 0.6rem;font:inherit}
+  textarea{min-height:110px;resize:vertical}
+  button{background:#1f6feb;color:#fff;border:0;border-radius:6px;padding:0.5rem 1rem;margin-top:0.7rem;cursor:pointer;font:inherit}
+  button:disabled{opacity:0.55;cursor:wait}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:0.7rem}
+  @media (max-width:560px){.row{grid-template-columns:1fr}}
+  pre{white-space:pre-wrap;word-break:break-word;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:0.8rem;margin:0.8rem 0 0;font-size:0.92rem}
+  pre:empty{display:none}
+  .err{color:var(--bad)}
+  .health{font-size:0.88rem;color:var(--muted)}
+  .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--bad);margin-right:0.4rem}
+  .dot.ok{background:var(--good)}
+  .hint{font-size:0.82rem;color:var(--muted)}
+</style>
+</head>
+<body>
+<main>
+  <h1>External Agent</h1>
+  <p class="sub">General questions, course-material help, and a relay to the native CAP agent.
+     Answers are plain text from <code>:5001</code> — no framework, this page is one small file.</p>
+  <p class="health"><span class="dot" id="dot"></span><span id="health">checking…</span></p>
+
+  <div class="card">
+    <h2>Shared secret (if set on the agent)</h2>
+    <input type="password" id="secret" placeholder="x-agent-secret — required for Ask Native" autocomplete="off">
+    <p class="hint">Sent as <code>x-agent-secret</code> header when filled. Kept only in this tab (<code>sessionStorage</code>), never saved to disk.
+       Leave empty when the agent runs without <code>AGENT_SHARED_SECRET</code> (then Ask Native is disabled).</p>
+  </div>
+
+  <div class="card">
+    <h2>Ask — general question</h2>
+    <label for="q">Question</label>
+    <textarea id="q" placeholder="Explain normalization in three sentences"></textarea>
+    <button id="askBtn" type="button">Ask external agent</button>
+    <pre id="askOut"></pre>
+  </div>
+
+  <div class="card">
+    <h2>Course helper — for teachers</h2>
+    <label for="task">Task</label>
+    <select id="task">
+      <option value="summarize">summarize</option>
+      <option value="lesson-plan">lesson-plan</option>
+      <option value="mock-questions">mock-questions</option>
+      <option value="explain-simply">explain-simply</option>
+    </select>
+    <label for="material">Material (pasted text, treated as data)</label>
+    <textarea id="material" placeholder="Paste course material here…"></textarea>
+    <div class="row">
+      <div><label for="courseTitle">Course title (optional)</label><input id="courseTitle" placeholder="CS101 Java Programming"></div>
+      <div><label for="level">Level (optional)</label><input id="level" placeholder="beginner"></div>
+    </div>
+    <button id="courseBtn" type="button">Run course helper</button>
+    <pre id="courseOut"></pre>
+  </div>
+
+  <div class="card">
+    <h2>Ask native — via CAP StudentHubAgent</h2>
+    <p class="hint">Forwards your question to the native CAP agent (students/courses/business partners).
+       Needs the shared secret above + CAP credentials configured on this agent.</p>
+    <label for="nq">Question about Student Hub data</label>
+    <textarea id="nq" placeholder="List the students in CSE department"></textarea>
+    <button id="nativeBtn" type="button">Ask native agent</button>
+    <pre id="nativeOut"></pre>
+  </div>
+</main>
+
+<script>
+  var secretEl = document.getElementById('secret');
+  secretEl.value = sessionStorage.getItem('agent-secret') || '';
+  secretEl.addEventListener('change', function () {
+    if (secretEl.value) sessionStorage.setItem('agent-secret', secretEl.value);
+    else sessionStorage.removeItem('agent-secret');
+  });
+
+  function setOut(id, text, isErr) {
+    var el = document.getElementById(id);
+    el.textContent = text || '';
+    el.className = isErr ? 'err' : '';
+  }
+
+  async function post(path, body, timeoutMs) {
+    var headers = { 'Content-Type': 'application/json' };
+    if (secretEl.value) headers['x-agent-secret'] = secretEl.value;
+    var ctrl = new AbortController();
+    var timer = setTimeout(function () { ctrl.abort(); }, timeoutMs);
+    try {
+      var res = await fetch(path, { method: 'POST', headers: headers, body: JSON.stringify(body), signal: ctrl.signal });
+      var data = await res.json().catch(function () { return {}; });
+      if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
+      return data.answer || '(empty answer)';
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  function wire(btnId, outId, timeoutMs, buildBody) {
+    var btn = document.getElementById(btnId);
+    btn.addEventListener('click', async function () {
+      var body;
+      try { body = buildBody(); } catch (e) { setOut(outId, e.message, true); return; }
+      btn.disabled = true;
+      var old = btn.textContent;
+      btn.textContent = 'Working…';
+      setOut(outId, '');
+      try {
+        setOut(outId, await post(btn.dataset.path, body, timeoutMs));
+      } catch (e) {
+        setOut(outId, e.name === 'AbortError' ? 'Timed out — agent did not answer in time.' : String(e.message || e), true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = old;
+      }
+    });
+  }
+
+  function need(id, label) {
+    var v = document.getElementById(id).value.trim();
+    if (!v) throw new Error(label + ' is required.');
+    return v;
+  }
+
+  document.getElementById('askBtn').dataset.path = '/ask';
+  wire('askBtn', 'askOut', 70000, function () { return { question: need('q', 'Question') }; });
+
+  document.getElementById('courseBtn').dataset.path = '/course-helper';
+  wire('courseBtn', 'courseOut', 70000, function () {
+    return {
+      task: document.getElementById('task').value,
+      material: need('material', 'Material'),
+      courseTitle: document.getElementById('courseTitle').value.trim() || undefined,
+      level: document.getElementById('level').value.trim() || undefined
+    };
+  });
+
+  document.getElementById('nativeBtn').dataset.path = '/ask-native';
+  wire('nativeBtn', 'nativeOut', 125000, function () { return { question: need('nq', 'Question') }; });
+
+  fetch('/health').then(function (r) { return r.json(); }).then(function (h) {
+    document.getElementById('dot').className = 'dot ok';
+    document.getElementById('health').textContent =
+      'online · llm ' + (h.llm ? h.model : 'stub mode') + ' · native agent ' + (h.nativeAgent ? 'ready' : 'not configured');
+  }).catch(function () {
+    document.getElementById('health').textContent = 'agent unreachable';
+  });
+</script>
+</body>
+</html>

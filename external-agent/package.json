@@ -1,0 +1,14 @@
+{
+  "name": "studenthub-external-agent",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "External agent service called from the CAP StudentHub application. Standalone: no CAP dependencies.",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --check server.js"
+  }
+}
