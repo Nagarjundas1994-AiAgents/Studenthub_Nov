@@ -14,6 +14,7 @@
 @bpIdNotFound = 9999999999
 @bpUUID = fa163e6c-c3e1-1eec-97b1-41014faf9a05
 @bpUUIDNotFound = 00000000-0000-0000-0000-000000000000
+@agentSecret = change-me-local-secret
 
 ### =====================================================
 ### 1. GET ALL STUDENTS
@@ -700,30 +701,174 @@ Accept: application/json
 
 
 ### =====================================================
-### WEATHER SERVICE
+### EXTERNAL AGENT (called from CAP)
+### Start external-agent first: cd external-agent; npm start
 ### =====================================================
 
-@weather = {{baseUrl}}/odata/v4/weather
-
-### 57. GET WEATHER FOR A CITY
-POST {{weather}}/getWeather
+### 60. ASK THE EXTERNAL AGENT VIA CAP
+POST {{service}}/askExternalAgent
 Content-Type: application/json
 Accept: application/json
 
 {
-    "City": "Delhi"
+    "question": "Explain normalization in three sentences"
 }
 
 
-### 58. GET WEATHER WITHOUT A CITY
+### 61. ASK THE EXTERNAL AGENT WITHOUT A QUESTION
 ### Expected: 400 Bad Request
-POST {{weather}}/getWeather
+POST {{service}}/askExternalAgent
 Content-Type: application/json
 Accept: application/json
 
 {}
 
 
-### 59. READ WEATHER ENTITY WITH A CITY KEY
-GET {{weather}}/WeatherEntry('Delhi')
+### =====================================================
+### COURSE MATERIAL HELPER (teachers, via CAP -> external agent)
+### Start external-agent first: cd external-agent; npm start
+### Tasks: summarize (default), lesson-plan, mock-questions, explain-simply
+### =====================================================
+
+### 62. SUMMARIZE COURSE MATERIAL VIA CAP
+POST {{service}}/askCourseHelper
+Content-Type: application/json
 Accept: application/json
+
+{
+    "task": "summarize",
+    "courseTitle": "CS101 Java Programming",
+    "level": "beginner",
+    "material": "Java is an object-oriented language. A class is a blueprint for objects. Objects have state (fields) and behaviour (methods). Inheritance lets a subclass reuse code from a parent class."
+}
+
+
+### 63. GENERATE MOCK QUESTIONS VIA CAP
+POST {{service}}/askCourseHelper
+Content-Type: application/json
+Accept: application/json
+
+{
+    "task": "mock-questions",
+    "material": "Normalization reduces redundancy in databases. First normal form removes repeating groups. Second normal form removes partial dependency. Third normal form removes transitive dependency."
+}
+
+
+### 64. COURSE HELPER WITHOUT MATERIAL
+### Expected: 400 Bad Request
+POST {{service}}/askCourseHelper
+Content-Type: application/json
+Accept: application/json
+
+{
+    "task": "summarize"
+}
+
+
+### 65. COURSE HELPER WITH INVALID TASK
+### Expected: 400 Bad Request
+POST {{service}}/askCourseHelper
+Content-Type: application/json
+Accept: application/json
+
+{
+    "task": "write-essay",
+    "material": "Photosynthesis is how plants make food."
+}
+
+
+### =====================================================
+### NATIVE <-> EXTERNAL AGENTS (both directions)
+### Native StudentHubAgent calls external agent via the
+### ExternalToolsService MCP facade; external agent calls
+### native via POST :5001/ask-native.
+### =====================================================
+
+### 66. A2A: COMBINE CAP DATA + EXTERNAL AGENT IN ONE MESSAGE
+### Expect: labelled results (Student Hub count + external explanation)
+POST {{agent}}
+Authorization: {{basicAuth}}
+Content-Type: application/json
+Accept: application/json
+
+{
+    "jsonrpc": "2.0",
+    "id": "66",
+    "method": "message/send",
+    "params": {
+        "message": {
+            "kind": "message",
+            "role": "user",
+            "messageId": "msg-66",
+            "parts": [
+                { "kind": "text", "text": "How many students are there in total? Then use ask_external_agent to explain normalization in one sentence. Present both results labelled by source." }
+            ]
+        }
+    }
+}
+
+
+### 67. EXTERNAL -> NATIVE: ASK THE NATIVE CAP AGENT VIA EXTERNAL AGENT
+### Start external agent with CAP_AGENT_USER / CAP_AGENT_PASSWORD set
+### and AGENT_SHARED_SECRET set (required — fail-closed without it).
+### Fill @agentSecret below with that secret before sending.
+### Expect: answer built from Student Hub data (CSE students)
+POST http://localhost:5001/ask-native
+x-agent-secret: {{agentSecret}}
+Content-Type: application/json
+Accept: application/json
+
+{
+    "question": "List the students in CSE department with names. Answer briefly."
+}
+
+
+### 68. ASK-NATIVE WITHOUT A QUESTION
+### Expected: 400 Bad Request
+POST http://localhost:5001/ask-native
+x-agent-secret: {{agentSecret}}
+Content-Type: application/json
+Accept: application/json
+
+{}
+
+
+### 69. MCP external-tools: CALL ask_external_agent DIRECTLY
+POST {{baseUrl}}/mcp/external-tools
+Authorization: {{basicAuth}}
+Content-Type: application/json
+Accept: application/json, text/event-stream
+
+{
+    "jsonrpc": "2.0",
+    "id": "69",
+    "method": "tools/call",
+    "params": {
+        "name": "ask_external_agent",
+        "arguments": { "question": "Explain normalization in one sentence." }
+    }
+}
+
+
+### 70. A2A: COURSE HELPER THROUGH THE NATIVE AGENT
+### Expect: summary produced by the external course helper
+POST {{agent}}
+Authorization: {{basicAuth}}
+Content-Type: application/json
+Accept: application/json
+
+{
+    "jsonrpc": "2.0",
+    "id": "70",
+    "method": "message/send",
+    "params": {
+        "message": {
+            "kind": "message",
+            "role": "user",
+            "messageId": "msg-70",
+            "parts": [
+                { "kind": "text", "text": "Use ask_course_helper with task summarize on this material: Java is an object-oriented language. A class is a blueprint for objects. Inheritance lets a subclass reuse code. Give the summary." }
+            ]
+        }
+    }
+}

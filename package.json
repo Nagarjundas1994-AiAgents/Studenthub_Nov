@@ -53,8 +53,10 @@
           }
         }
       },
-      "Weather": {
-        "model": "srv/external/Weather"
+      "ExternalAgent": {
+        "credentials": {
+          "url": "http://localhost:5001"
+        }
       },
       "API_BUSINESS_PARTNER": {
         "kind": "odata-v2",

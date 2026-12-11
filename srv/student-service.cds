@@ -96,5 +96,16 @@ service StudentService {
 
   function getStudentCount() returns Integer;
 
+//unbound action: ask the external agent service (external-agent/, separate process).
+// CAP authenticates the caller (service-level @requires above), then forwards the
+// question over HTTP and returns the agent's answer text.
+  action askExternalAgent(question: String) returns String;
+
+//unbound action: course material helper for teachers (external-agent/, separate process).
+// CAP forwards task + pasted material to POST /course-helper and returns its answer text.
+// Tasks: summarize (default), lesson-plan, mock-questions, explain-simply.
+// Teacher action: Manager/Admin only (not plain User) — it drives LLM cost.
+  @requires: ['Manager', 'Admin']
+  action askCourseHelper(task: String, material: String, courseTitle: String, level: String) returns String;
 
 }
