@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "type": "module",
   "dependencies": {
+    "@a2a-js/sdk": "^0.3.14",
     "@cap-js/agents": "^0.9.11",
     "@cap-js/hana": "^3",
     "@cap-js/mcp": "^1.5.0",
@@ -10,14 +11,17 @@
     "@sap-cloud-sdk/http-client": "^4",
     "@sap-cloud-sdk/resilience": "^4",
     "@sap/cds": "^10",
-    "@sap/xssec": "^4"
+    "@sap/xssec": "^4",
+    "zod": "^3.25.76"
   },
   "devDependencies": {
     "@cap-js/sqlite": "^3",
     "@sap/cds-dk": "^10"
   },
   "scripts": {
-    "start": "cds-serve"
+    "start": "cds-serve",
+    "mock:external-agent": "node test/mock-external-agent.js",
+    "test:external-agent": "node --test test/external-agent.test.js"
   },
   "private": true,
   "cds": {
@@ -93,6 +97,22 @@
       "[production]": {
         "levels": {
           "mcp": "warn"
+        }
+      }
+    },
+    "externalAgent": {
+      "url": "http://localhost:4005",
+      "agentCardPath": "/.well-known/agent-card.json",
+      "endpointPath": "/a2a/academic-advisor",
+      "timeoutMs": 8000,
+      "retries": 1,
+      "protocolVersion": "0.3",
+      "auth": {
+        "type": "none"
+      },
+      "[production]": {
+        "auth": {
+          "type": "client-credentials"
         }
       }
     }

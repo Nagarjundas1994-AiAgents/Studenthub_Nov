@@ -697,3 +697,27 @@ Accept: application/json
         }
     }
 }
+
+
+### =====================================================
+### EXTERNAL A2A AGENT (outbound)
+### Start the mock first: npm run mock:external-agent
+### =====================================================
+
+### 57. ASK THE EXTERNAL ACADEMIC ADVISOR
+GET {{service}}/getExternalCourseAdvice(ID={{studentId2}})
+Authorization: {{basicAuth}}
+x-correlation-id: demo-advice-001
+Accept: application/json
+
+
+### 58. READ STORED EXTERNAL ADVICE (Admin only)
+GET {{service}}/ExternalAgentAdvices
+Authorization: {{basicAuth}}
+Accept: application/json
+
+
+### 59. READ EXTERNAL AGENT AUDIT (Admin only)
+GET {{service}}/ExternalAgentAudits
+Authorization: {{basicAuth}}
+Accept: application/json

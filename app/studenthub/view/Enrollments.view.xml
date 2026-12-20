@@ -13,6 +13,18 @@
     </m:headerContent>
 
     <m:content>
+      <!-- Hero -->
+      <m:HBox class="hubHero" alignItems="Center" justifyContent="SpaceBetween" wrap="Wrap">
+        <m:VBox class="hubHeroCopy">
+          <m:Text text="{i18n>enrollmentsHeroEyebrow}" class="hubHeroEyebrow" />
+          <m:Title text="{i18n>enrollmentsHeroTitle}" level="H1" titleStyle="H2" wrapping="true" />
+          <m:Text text="{i18n>enrollmentsHeroText}" class="hubHeroText" />
+        </m:VBox>
+        <m:VBox class="hubHeroArt" alignItems="Center" justifyContent="Center">
+          <core:Icon src="sap-icon://study-leave" class="hubHeroArtIcon" />
+        </m:VBox>
+      </m:HBox>
+
       <m:OverflowToolbar class="hubFilterBar">
         <m:SearchField id="enrollSearch" width="16rem" placeholder="{i18n>enrollSearchPlaceholder}" liveChange="onFilter" search="onFilter" />
         <m:ComboBox id="enrollCourseFilter" width="16rem" placeholder="{i18n>allCourses}" selectionChange="onFilter" items="{path: '/Courses', sorter: {path: 'code'}, templateShareable: false}">
@@ -56,11 +68,11 @@
           </m:headerToolbar>
           <m:columns>
             <m:Column><m:Text text="{i18n>student}" /></m:Column>
-            <m:Column width="9rem"><m:Text text="{i18n>department}" /></m:Column>
+            <m:Column width="7.5rem"><m:Text text="{i18n>department}" /></m:Column>
             <m:Column><m:Text text="{i18n>course}" /></m:Column>
             <m:Column width="6rem" hAlign="End" minScreenWidth="Tablet" demandPopin="true"><m:Text text="{i18n>credits}" /></m:Column>
-            <m:Column width="9rem" minScreenWidth="Desktop" demandPopin="true"><m:Text text="{i18n>enrolledOn}" /></m:Column>
-            <m:Column width="7rem" hAlign="End"><m:Text text="{i18n>actions}" /></m:Column>
+            <m:Column width="8rem" minScreenWidth="Desktop" demandPopin="true"><m:Text text="{i18n>enrolledOn}" /></m:Column>
+            <m:Column width="7.5rem" hAlign="End"><m:Text text="{i18n>actions}" /></m:Column>
           </m:columns>
           <m:items>
             <m:ColumnListItem vAlign="Middle">
@@ -76,7 +88,7 @@
                 </m:HBox>
                 <m:ObjectNumber number="{course/credits}" unit="cr" />
                 <m:Text text="{path: 'createdAt', targetType: 'any', formatter: '.formatDate'}" />
-                <m:Button icon="sap-icon://decline" text="{i18n>remove}" type="Transparent" class="hubDanger" press="onRemove" />
+                <m:Button icon="sap-icon://decline" text="{i18n>remove}" type="Transparent" class="hubDanger hubRowRemove" press="onRemove" />
               </m:cells>
             </m:ColumnListItem>
           </m:items>

@@ -91,5 +91,37 @@ service StudentService {
 
   function getStudentCount() returns Integer;
 
+  type ExternalCourseRecommendation : {
+    courseCode : String(10);
+    reason     : String(300);
+    priority   : Integer;
+  };
 
+  type ExternalCourseAdvice : {
+    summary         : String(1000);
+    recommendations : array of ExternalCourseRecommendation;
+    confidence      : Decimal(3, 2);
+    source          : String(200);
+    trust           : String(30);
+    correlationId   : String(64);
+  };
+
+  /**
+   * Ask the approved external academic-advisor agent for course advice.
+   * Read-only. The result is untrusted advice and never changes student state.
+   */
+  @requires: ['User', 'Manager', 'Admin']
+  function getExternalCourseAdvice(ID: UUID not null) returns ExternalCourseAdvice;
+
+  @restrict: [{
+    grant: 'READ',
+    to: ['Admin']
+  }]
+  entity ExternalAgentAdvices as projection on DB.ExternalAgentAdvice;
+
+  @restrict: [{
+    grant: 'READ',
+    to: ['Admin']
+  }]
+  entity ExternalAgentAudits as projection on DB.ExternalAgentAudit;
 }

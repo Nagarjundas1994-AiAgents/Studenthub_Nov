@@ -15,10 +15,16 @@
 
     <m:content>
       <!-- Hero -->
-      <m:VBox class="hubHero">
-        <m:Title text="{i18n>studentsHeroTitle}" level="H1" titleStyle="H2" wrapping="true" />
-        <m:Text text="{i18n>studentsHeroText}" class="hubHeroText" />
-      </m:VBox>
+      <m:HBox class="hubHero" alignItems="Center" justifyContent="SpaceBetween" wrap="Wrap">
+        <m:VBox class="hubHeroCopy">
+          <m:Text text="{i18n>studentsHeroEyebrow}" class="hubHeroEyebrow" />
+          <m:Title text="{i18n>studentsHeroTitle}" level="H1" titleStyle="H2" wrapping="true" />
+          <m:Text text="{i18n>studentsHeroText}" class="hubHeroText" />
+        </m:VBox>
+        <m:VBox class="hubHeroArt" alignItems="Center" justifyContent="Center">
+          <core:Icon src="sap-icon://group" class="hubHeroArtIcon" />
+        </m:VBox>
+      </m:HBox>
 
       <!-- KPI tiles (click to filter by status) -->
       <m:FlexBox class="hubKpis" wrap="Wrap" alignItems="Stretch">
@@ -53,7 +59,7 @@
       <m:OverflowToolbar class="hubFilterBar">
         <m:SearchField
           id="searchField"
-          width="18rem"
+          width="20rem"
           placeholder="{i18n>searchPlaceholder}"
           liveChange="onSearch"
           search="onSearch" />
@@ -126,7 +132,7 @@
                     <m:dependents>
                       <m:Menu>
                         <m:MenuItem text="{i18n>viewEnrolledCourses}" icon="sap-icon://course-book" press="onViewCourses" />
-                        <m:MenuItem text="{i18n>averageCredits}" icon="sap-icon://average" press="onAverageCredits" />
+                        <m:MenuItem text="{i18n>averageCredits}" icon="sap-icon://pie-chart" press="onAverageCredits" />
                         <m:MenuItem text="{i18n>changeDepartment}" icon="sap-icon://building" press="onOpenChangeDepartmentDialog" />
                         <m:MenuItem
                           text="{path: 'status', formatter: '.formatSuspendText'}"

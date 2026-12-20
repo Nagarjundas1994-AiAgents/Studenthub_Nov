@@ -123,6 +123,30 @@ sap.ui.define([
         .catch(function () { /* already reported */ });
     },
 
+    onExternalAdvice: function () {
+      var that = this;
+      this.callStudentService("getExternalCourseAdvice(ID=" + encodeURIComponent(this._studentId) + ")", "GET")
+        .then(function (oAdvice) {
+          var aRecommendations = (oAdvice.recommendations || []).map(function (oRecommendation) {
+            return that.t("externalAdviceRecommendation", [
+              oRecommendation.courseCode,
+              oRecommendation.reason,
+              oRecommendation.priority
+            ]);
+          });
+          var sMessage = [
+            oAdvice.summary,
+            aRecommendations.length ? aRecommendations.join(" · ") : that.t("externalAdviceNone"),
+            that.t("externalAdviceConfidence", [oAdvice.confidence]),
+            that.t("externalAdviceTrust")
+          ].join(" ");
+          MessageBox.information(sMessage, {
+            title: that.t("externalAdviceTitle")
+          });
+        })
+        .catch(function () { /* already reported */ });
+    },
+
     onDelete: function () {
       var oStudent = this.getView().getBindingContext().getObject();
       var that = this;

@@ -13,18 +13,30 @@
     </m:headerContent>
 
     <m:content>
+      <!-- Hero -->
+      <m:HBox class="hubHero" alignItems="Center" justifyContent="SpaceBetween" wrap="Wrap">
+        <m:VBox class="hubHeroCopy">
+          <m:Text text="{i18n>coursesHeroEyebrow}" class="hubHeroEyebrow" />
+          <m:Title text="{i18n>coursesHeroTitle}" level="H1" titleStyle="H2" wrapping="true" />
+          <m:Text text="{i18n>coursesHeroText}" class="hubHeroText" />
+        </m:VBox>
+        <m:VBox class="hubHeroArt" alignItems="Center" justifyContent="Center">
+          <core:Icon src="sap-icon://course-book" class="hubHeroArtIcon" />
+        </m:VBox>
+      </m:HBox>
+
       <m:FlexBox class="hubKpis" wrap="Wrap">
         <m:GenericTile class="hubKpi" header="{i18n>navCourses}" frameType="OneByHalf">
           <m:TileContent>
             <m:NumericContent value="{seats>/courseCount}" icon="sap-icon://course-book" withMargin="false" />
           </m:TileContent>
         </m:GenericTile>
-        <m:GenericTile class="hubKpi" header="{i18n>seatsTaken}" frameType="OneByHalf">
+        <m:GenericTile class="hubKpi hubKpiGood" header="{i18n>seatsTaken}" frameType="OneByHalf">
           <m:TileContent>
             <m:NumericContent value="{seats>/taken}" icon="sap-icon://study-leave" valueColor="Good" withMargin="false" />
           </m:TileContent>
         </m:GenericTile>
-        <m:GenericTile class="hubKpi" header="{i18n>seatsFree}" frameType="OneByHalf">
+        <m:GenericTile class="hubKpi hubKpiInfo" header="{i18n>seatsFree}" frameType="OneByHalf">
           <m:TileContent>
             <m:NumericContent value="{seats>/free}" icon="sap-icon://sys-add" withMargin="false" />
           </m:TileContent>
