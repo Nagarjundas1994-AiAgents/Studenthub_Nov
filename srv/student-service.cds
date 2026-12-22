@@ -5,8 +5,11 @@ service StudentService {
 
   @restrict:[
     {
-      grant: ['READ', 'getAverageCredits'],
-      to: ['User']
+      grant: ['READ', 'getAverageCredits', 'getEnrolledCourses'],
+      to: ['User', 'Manager']
+    },{
+      grant: ['graduateStudent'],
+      to: ['Manager']
     },{
 
       grant: '*',
@@ -48,7 +51,7 @@ service StudentService {
 @restrict:[
   {
     grant: ['READ', 'UPDATE'],
-    to: ['User']
+    to: ['User', 'Manager']
   },{
 
     grant: '*',
@@ -62,7 +65,7 @@ service StudentService {
 @restrict:[
   {
     grant: 'READ',
-    to: ['User']
+    to: ['User', 'Manager']
   },{
 
     grant: '*',
@@ -72,6 +75,7 @@ service StudentService {
   entity Courses     as projection on DB.Course;
 
 //unbound actions to create and update a student
+  @requires: ['Admin']
   action updateStudent(name: String,
                        email: String,
                        department: String,
@@ -79,6 +83,7 @@ service StudentService {
                        ID: String,
                        bpNumber: String) returns Students;
 
+  @requires: ['Admin']
   action createStudent(name: String,
                        email: String,
                        department: String,

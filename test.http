@@ -14,6 +14,7 @@
 @bpIdNotFound = 9999999999
 @bpUUID = fa163e6c-c3e1-1eec-97b1-41014faf9a05
 @bpUUIDNotFound = 00000000-0000-0000-0000-000000000000
+@agentSecret = change-me-local-secret
 
 ### =====================================================
 ### 1. GET ALL STUDENTS
@@ -676,7 +677,7 @@ Accept: application/json
 
 
 ### 56. SEND A MESSAGE TO THE AGENT
-### Development uses the mock LLM, so the answer is canned.
+### Requires the DeepSeek API key in .cdsrc-private.json.
 POST {{agent}}
 Authorization: {{basicAuth}}
 Content-Type: application/json

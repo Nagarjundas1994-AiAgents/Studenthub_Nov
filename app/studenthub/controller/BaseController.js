@@ -32,6 +32,32 @@ sap.ui.define([
       }
     },
 
+    /**
+     * Dev only (mocked Basic auth): browsers cache Basic credentials and
+     * offer no logout, so a wrong login sticks. Loading /logout as a
+     * hidden image makes the server answer 401, which clears the cached
+     * credentials; then reload so the browser prompts for fresh ones.
+     * See srv/server.js. In production (XSUAA) this is a harmless no-op
+     * request that simply fails and reloads the page.
+     */
+    onLogout: function () {
+      var oImg = new window.Image();
+      var bReloaded = false;
+      function reloadOnce() {
+        if (bReloaded) {
+          return;
+        }
+        bReloaded = true;
+        window.location.href = "/studenthub/index.html";
+      }
+      // Reload when the 401 answer arrives (load or error), not after a fixed delay.
+      oImg.onload = reloadOnce;
+      oImg.onerror = reloadOnce;
+      oImg.src = "/logout?_=" + Date.now();
+      // Fallback if the image request is skipped (e.g. from cache) and no event fires.
+      setTimeout(reloadOnce, 2000);
+    },
+
     /** Highlights the nav button of the current page. */
     markNav: function (sPageId, sRoute) {
       this.byId(sPageId).getHeaderContent().forEach(function (oControl) {

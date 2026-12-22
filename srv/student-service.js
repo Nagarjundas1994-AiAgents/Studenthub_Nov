@@ -74,6 +74,12 @@ async function assertPlausibleAdvice(advice, enrolledCodes) {
 export default class StudentService extends cds.ApplicationService {
     async init() {
 
+        // External agent (external-agent/server.js): separate process, plain HTTP.
+        // Env vars win over cds.requires.ExternalAgent in package.json.
+        // The caller's token is NOT forwarded; only the user ID, for traceability.
+        const externalAgentUrl = (process.env.EXTERNAL_AGENT_URL || cds.env.requires?.ExternalAgent?.credentials?.url || 'http://localhost:5001').replace(/\/$/, '');
+        const externalAgentSecret = process.env.EXTERNAL_AGENT_SECRET || cds.env.requires?.ExternalAgent?.credentials?.secret || '';
+
         this.on('deleteStudent', 'Students', async(req)=>
         {
             // Step 1: Get Student ID from URL
@@ -103,9 +109,6 @@ export default class StudentService extends cds.ApplicationService {
 
             // Step 2: Get Department from request body
             const { Department } = req.data;
-
-            console.log("Student ID:", ID);
-            console.log("New Department:", Department);
 
             // Step 3: Find student
             const student = await SELECT.one.from(Students).where({ ID });
@@ -143,7 +146,9 @@ export default class StudentService extends cds.ApplicationService {
             }
 
             // Step 4: Update status to graduated
-            await this.run(UPDATE(Students) .set({ status: 'Graduated' }).where({ ID }) );
+            // Use a direct query so the action's own authorization decides access.
+            // A nested service request would re-check UPDATE on Students and deny Manager.
+            await UPDATE(Students).set({ status: 'Graduated' }).where({ ID });
 
             // Step 5: Fetch updated student
             const updatedStudent = await SELECT.one.from(Students).where({ ID });

@@ -2,7 +2,7 @@
 
 Student administration app built with SAP CAP (Node.js) and a SAPUI5 front end. It manages students, courses and enrollments, and reads Business Partners live from an S/4HANA sandbox.
 
-> **Full walkthrough with diagrams:** open [docs/student-hub-anatomy.html](docs/student-hub-anatomy.html) in a browser. It explains how the front end reaches the back end, the request flow, data model, roles and deployment. The diagrams use Mermaid and need internet access to load the fonts and renderer.
+> **Full beginner guide with diagrams:** open [docs/student-hub-complete-guide.html](docs/student-hub-complete-guide.html) in a browser. One file covers the whole project anatomy (folders, data, services, screen, request flows, roles, deployment) plus the native and external agent guides and how they connect to each other, in simple English with Mermaid diagrams. The diagrams need internet access to load the renderer.
 
 ## Architecture
 
@@ -22,6 +22,7 @@ Browser (UI5) --> App Router (xs-app.json) --> CAP server --> SQLite (dev) / SAP
 | `srv/student-service.cds/.js` | `StudentService` at `/odata/v4/student/` |
 | `srv/s4-service.cds/.js` | `DavidS4Service` at `/odata/v4/david-s4/` (proxies S/4HANA) |
 | `srv/student-tools.cds/.js` | `StudentToolsService` MCP facade at `/mcp/student-tools` |
+| `srv/external-tools.cds/.js` | `ExternalToolsService` MCP facade at `/mcp/external-tools` (forwards to the external agent) |
 | `srv/bp-tools.cds/.js` | `BusinessPartnerToolsService` MCP facade at `/mcp/business-partner-tools` |
 | `srv/student-agent.cds/.js` | `StudentHubAgent` inbound A2A agent at `/a2a/student-hub-agent` |
 | `srv/external-agent-client.js` | Secure outbound A2A client with card verification, auth, timeout, schema validation and audit |
@@ -71,12 +72,13 @@ The AI agent uses DeepSeek. Its API key belongs in `.cdsrc-private.json` (alread
 
 ## MCP tools (read-only)
 
-Two MCP servers expose a small, named tool surface for AI clients. They are separate facade services on purpose: annotating the OData services with `@mcp` would also expose a generic `query` tool over every entity.
+Three MCP servers expose a small, named tool surface for AI clients. They are separate facade services on purpose: annotating the OData services with `@mcp` would also expose a generic `query` tool over every entity.
 
 | MCP server | Endpoint | Tools |
 |---|---|---|
 | Student Tools | `http://localhost:4004/mcp/student-tools` | `list_students`, `get_student`, `list_courses`, `get_student_courses`, `get_student_average_credits`, `get_student_count`, `get_external_course_advice` |
 | Business Partner Tools | `http://localhost:4004/mcp/business-partner-tools` | `search_business_partners`, `get_business_partner`, `get_latest_business_partners` |
+| External Tools | `http://localhost:4004/mcp/external-tools` | `ask_external_agent`, `ask_course_helper` |
 
 - Streamable HTTP (POST). Authenticate with the same mocked users as the app (HTTP Basic), for example `Nagarjuna` / `Nagarjuna`.
 - Every tool is read-only with respect to Student Hub data. `get_external_course_advice` forwards to the outbound action described below; it sends only minimized student data and stores the answer as untrusted advice.
@@ -93,7 +95,7 @@ Two MCP servers expose a small, named tool surface for AI clients. They are sepa
 | A2A JSON-RPC endpoint | `http://localhost:4004/a2a/student-hub-agent` |
 | Agent card | `http://localhost:4004/a2a/student-hub-agent/.well-known/agent-card.json` |
 
-- The agent is a separate CAP service with no entities or actions of its own. `@agent.connect` limits it to the two MCP facades above, so it cannot query the data model directly and has no write path.
+- The agent is a separate CAP service with no entities or actions of its own. `@agent.connect` limits it to the three MCP facades above, so it cannot query the data model directly and has no write path. The third facade forwards to the external agent, so one A2A message can combine CAP data with external general knowledge or course help (results are presented labelled by source).
 - Every tool call runs as the authenticated caller; the MCP facades and business services re-check roles. Unauthenticated calls get 401, and calls to tools the caller's role does not allow get 403.
 - `srv/student-agent.js` allow-lists the ten tools above and replaces the generic system prompt with Student Hub instructions. Nothing that changes data is offered to the model. `get_external_course_advice` results are labelled untrusted and the prompt tells the model to report them as advice only.
 - The agent uses DeepSeek `deepseek-flash` through DeepSeek's OpenAI-compatible API (`https://api.deepseek.com`), with thinking mode disabled so tool calls work reliably. The API key lives in `.cdsrc-private.json` (git-ignored) under `requires.llm.credentials.apiKey` and is never stored in `package.json`. Production switches to `aicore`, which needs an SAP AI Core / Generative AI Hub binding.
@@ -217,8 +219,7 @@ cf deploy mta_archives/Studenthub_Nov_1.0.0.mtar
 - External advice is stored as untrusted input and is never applied automatically to a student record.
 - The S/4 sandbox API key is stored in `package.json`. Move it to an environment variable or a git-ignored file and rotate it.
 - `Student.Name` is limited to 20 characters.
-- `Manager` has no grant on the `Students` entity in `@restrict`, so graduating as a Manager should be tested.
-- The UI shows all buttons to every role. The server enforces permissions.
+- The UI shows all buttons to every role. The server enforces permissions; create and update are Admin-only.
 
 ## Learn more
 
