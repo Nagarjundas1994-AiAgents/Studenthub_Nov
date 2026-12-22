@@ -13,27 +13,31 @@
 
     <m:content>
       <!-- Profile card -->
-      <m:FlexBox class="hubCard hubProfile" alignItems="Center" wrap="Wrap">
-        <m:Avatar initials="{path: 'Name', formatter: '.formatInitials'}" backgroundColor="{path: 'department', formatter: '.formatDeptColor'}" displaySize="L" displayShape="Circle" class="hubProfileAvatar" />
-        <m:VBox class="hubProfileMain">
-          <m:Title text="{Name}" level="H1" titleStyle="H3" wrapping="true" />
-          <m:Link text="{Email}" href="{= 'mailto:' + ${path: 'Email', targetType: 'any'} }" class="hubProfileEmail" />
-          <m:HBox class="hubProfileTags" wrap="Wrap" alignItems="Center">
-            <m:ObjectStatus text="{status}" inverted="true" icon="{path: 'status', formatter: '.formatStatusIcon'}" state="{path: 'status', formatter: '.formatStatusState'}" />
-            <m:ObjectStatus text="{department}" inverted="true" state="Information" icon="sap-icon://building" />
-            <m:ObjectStatus text="{= ${path: 'bpNumber', targetType: 'any'} ? 'BP ' + ${path: 'bpNumber', targetType: 'any'} : '' }" state="None" icon="sap-icon://customer" visible="{= !!${path: 'bpNumber', targetType: 'any'} }" />
+      <m:VBox class="hubCard hubProfile">
+        <m:VBox class="hubProfileCover" />
+        <m:HBox class="hubProfileBody" alignItems="Start" wrap="Wrap">
+          <m:Avatar initials="{path: 'Name', formatter: '.formatInitials'}" backgroundColor="{path: 'department', formatter: '.formatDeptColor'}" displaySize="L" displayShape="Circle" class="hubProfileAvatar" />
+          <m:VBox class="hubProfileMain">
+            <m:Title text="{Name}" level="H1" titleStyle="H3" wrapping="true" />
+            <m:Link text="{Email}" href="{= 'mailto:' + ${path: 'Email', targetType: 'any'} }" class="hubProfileEmail" />
+            <m:HBox class="hubProfileTags" wrap="Wrap" alignItems="Center">
+              <m:ObjectStatus text="{status}" inverted="true" icon="{path: 'status', formatter: '.formatStatusIcon'}" state="{path: 'status', formatter: '.formatStatusState'}" />
+              <m:ObjectStatus text="{department}" inverted="true" state="Information" icon="sap-icon://building" />
+              <m:ObjectStatus text="{= ${path: 'bpNumber', targetType: 'any'} ? 'BP ' + ${path: 'bpNumber', targetType: 'any'} : '' }" state="None" icon="sap-icon://customer" visible="{= !!${path: 'bpNumber', targetType: 'any'} }" />
+            </m:HBox>
+          </m:VBox>
+          <m:HBox class="hubProfileActions" wrap="Wrap" justifyContent="End">
+            <m:Button
+              text="{= ${path: 'status', targetType: 'any'} === 'Suspended' ? ${i18n>activateStudent} : ${i18n>suspendStudent} }"
+              icon="{= ${path: 'status', targetType: 'any'} === 'Suspended' ? 'sap-icon://media-play' : 'sap-icon://media-pause' }"
+              enabled="{= ${path: 'status', targetType: 'any'} !== 'Graduated' }"
+              press="onToggleSuspend" />
+            <m:Button text="{i18n>externalAdvice}" icon="sap-icon://lightbulb" type="Emphasized" press="onExternalAdvice" />
+            <m:Button text="{i18n>graduate}" icon="sap-icon://education" enabled="{= ${path: 'status', targetType: 'any'} !== 'Graduated' }" press="onGraduate" />
+            <m:Button text="{i18n>delete}" icon="sap-icon://delete" type="Reject" press="onDelete" />
           </m:HBox>
-        </m:VBox>
-        <m:HBox class="hubProfileActions" wrap="Wrap" justifyContent="End">
-          <m:Button
-            text="{= ${path: 'status', targetType: 'any'} === 'Suspended' ? ${i18n>activateStudent} : ${i18n>suspendStudent} }"
-            icon="{= ${path: 'status', targetType: 'any'} === 'Suspended' ? 'sap-icon://media-play' : 'sap-icon://media-pause' }"
-            enabled="{= ${path: 'status', targetType: 'any'} !== 'Graduated' }"
-            press="onToggleSuspend" />
-          <m:Button text="{i18n>graduate}" icon="sap-icon://education" enabled="{= ${path: 'status', targetType: 'any'} !== 'Graduated' }" press="onGraduate" />
-          <m:Button text="{i18n>delete}" icon="sap-icon://delete" type="Reject" press="onDelete" />
         </m:HBox>
-      </m:FlexBox>
+      </m:VBox>
 
       <!-- Numbers -->
       <m:FlexBox class="hubKpis" wrap="Wrap">
@@ -42,14 +46,14 @@
             <m:NumericContent value="{detail>/courseCount}" icon="sap-icon://course-book" withMargin="false" />
           </m:TileContent>
         </m:GenericTile>
-        <m:GenericTile class="hubKpi" header="{i18n>totalCredits}" frameType="OneByHalf">
+        <m:GenericTile class="hubKpi hubKpiInfo" header="{i18n>totalCredits}" frameType="OneByHalf">
           <m:TileContent>
-            <m:NumericContent value="{detail>/totalCredits}" icon="sap-icon://sum" withMargin="false" />
+            <m:NumericContent value="{detail>/totalCredits}" icon="sap-icon://sum" valueColor="Good" withMargin="false" />
           </m:TileContent>
         </m:GenericTile>
-        <m:GenericTile class="hubKpi" header="{i18n>averageCredits}" frameType="OneByHalf">
+        <m:GenericTile class="hubKpi hubKpiGood" header="{i18n>averageCredits}" frameType="OneByHalf">
           <m:TileContent>
-            <m:NumericContent value="{detail>/averageCredits}" icon="sap-icon://average" valueColor="Good" withMargin="false" />
+            <m:NumericContent value="{detail>/averageCredits}" icon="sap-icon://pie-chart" valueColor="Good" withMargin="false" />
           </m:TileContent>
         </m:GenericTile>
       </m:FlexBox>

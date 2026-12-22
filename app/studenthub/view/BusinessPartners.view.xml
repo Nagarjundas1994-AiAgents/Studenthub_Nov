@@ -13,18 +13,25 @@
     </m:headerContent>
 
     <m:content>
-      <m:VBox class="hubHero">
-        <m:Title text="{i18n>bpHeroTitle}" level="H1" titleStyle="H2" wrapping="true" />
-        <m:Text text="{i18n>bpHeroText}" class="hubHeroText" />
-      </m:VBox>
+      <!-- Hero -->
+      <m:HBox class="hubHero" alignItems="Center" justifyContent="SpaceBetween" wrap="Wrap">
+        <m:VBox class="hubHeroCopy">
+          <m:Text text="{i18n>bpHeroEyebrow}" class="hubHeroEyebrow" />
+          <m:Title text="{i18n>bpHeroTitle}" level="H1" titleStyle="H2" wrapping="true" />
+          <m:Text text="{i18n>bpHeroText}" class="hubHeroText" />
+        </m:VBox>
+        <m:VBox class="hubHeroArt" alignItems="Center" justifyContent="Center">
+          <core:Icon src="sap-icon://connected" class="hubHeroArtIcon" />
+        </m:VBox>
+      </m:HBox>
 
       <m:OverflowToolbar class="hubFilterBar">
         <m:SearchField
           id="bpSearch"
-          width="16rem"
+          width="21rem"
           placeholder="{i18n>bpSearchPlaceholder}"
           search="onSearchName" />
-        <m:Select id="bpCategory" width="10rem" change="onCategoryChange">
+        <m:Select id="bpCategory" width="12rem" change="onCategoryChange">
           <m:items>
             <core:ListItem key="" text="{i18n>allCategories}" icon="sap-icon://filter" />
             <core:ListItem key="1" text="{i18n>person}" icon="sap-icon://person-placeholder" />

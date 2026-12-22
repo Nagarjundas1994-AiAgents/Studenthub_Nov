@@ -123,6 +123,12 @@ export default class StudentToolsService extends cds.ApplicationService {
       return studentService.send('getStudentCount');
     });
 
+    // Forward to the business action so data minimization, schema validation,
+    // plausibility checks and the success/failure audit stay in one place.
+    this.on('get_external_course_advice', (req) => {
+      return studentService.send('getExternalCourseAdvice', { ID: req.data.ID });
+    });
+
     return super.init();
   }
 }
